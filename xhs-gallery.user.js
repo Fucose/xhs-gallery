@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         红书画廊 · 原图下载
 // @namespace    https://github.com/Fucose/xhs-gallery
-// @version      1.3.5
+// @version      1.3.9
 // @description  小红书图片画廊浏览 · 原图下载(WebP/JPEG) · 打包ZIP · 规范命名 · 状态记忆
 // @author       fucose
 // @homepageURL  https://github.com/Fucose/xhs-gallery
@@ -50,7 +50,7 @@
         ellipsis: '<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>',
     };
 
-    var _tt, _lastAutoUrl = null, _galleryAutoOpened = false, _repositionRetryTimer = null, _repositionRetryCount = 0;
+    var _tt, _lastAutoUrl = null, _repositionRetryTimer = null, _repositionRetryCount = 0;
     var MAX_REPOSITION_RETRIES = 30;
     function tt() {
         if (_tt) return _tt;
@@ -452,16 +452,15 @@
             }).catch(function () { showToast('下载失败'); }).then(function () { dlBtn.disabled = false; dlBtn.textContent = '下载选中'; });
         });
         footer.appendChild(dlBtn);
-        footer.appendChild(mkBtn('关闭', P + '-btn-s', closeGallery));
+        footer.appendChild(mkBtn('关闭', P + '-btn-s', function () { closeGallery(false); }));
         modal.appendChild(header); modal.appendChild(body); modal.appendChild(footer);
         overlay.appendChild(modal);
-        overlay.addEventListener('click', function (e) { if (e.target === overlay) closeGallery(); });
+        overlay.addEventListener('click', function (e) { if (e.target === overlay) closeGallery(true); });
         document.body.appendChild(overlay);
     }
-    function closeGallery() {
+    function closeGallery(alsoCloseDetail) {
         var el = document.getElementById(P + '-gallery'); if (el) el.remove();
-        if (_galleryAutoOpened) {
-            _galleryAutoOpened = false;
+        if (alsoCloseDetail) {
             var closeBtn = document.querySelector('.close-circle .close-mask-dark');
             if (closeBtn) { closeBtn.click(); } else { history.back(); }
         }
@@ -484,11 +483,17 @@
             var next = document.createElement('button'); next.className = P + '-lb-nav ' + P + '-lb-next'; setHTML(next, SVG.chevR);
             next.addEventListener('click', function (e) { e.stopPropagation(); nav(1); });
             lb.appendChild(prev); lb.appendChild(next);
+            var wheelLock = 0;
+            lb.addEventListener('wheel', function (e) {
+                e.preventDefault();
+                if (Date.now() - wheelLock < 350) return;
+                wheelLock = Date.now();
+                nav(e.deltaY > 0 ? 1 : -1);
+            }, { passive: false });
         }
         _lbKey = function (e) {
             if (e.key === 'ArrowLeft' && urls.length > 1) nav(-1);
             else if (e.key === 'ArrowRight' && urls.length > 1) nav(1);
-            else if (e.key === 'Escape') closeLightbox();
         };
         document.addEventListener('keydown', _lbKey);
         lb.addEventListener('click', function (e) { if (e.target === lb) closeLightbox(); });
@@ -731,7 +736,6 @@
                     _lastAutoUrl = location.href;
                     waitForNoteData(noteId, 10000).then(function (note) {
                         if (note && note.images.length && !document.getElementById(P + '-gallery')) {
-                            _galleryAutoOpened = true;
                             openGallery(note);
                         }
                     }).catch(function () {});
@@ -753,7 +757,34 @@
         setInterval(check, 500);
     }
 
+    // Capture-phase ESC dispatcher, registered at document-start so it fires before
+    // XHS's own handlers. XHS closes the note detail on ESC via keyup, which leaks
+    // through when only the lightbox should close, or doubles up with our own close
+    // on the gallery. So we intercept BOTH keydown (act) and keyup (block XHS), and
+    // keep suppressing for a short window after we act — so XHS's keyup can't fire
+    // once our keydown already removed the overlay (preventing a double history.back).
+    function setupKeyboard() {
+        var lastAct = 0;
+        var onKey = function (e) {
+            if (e.key !== 'Escape') return;
+            var lb = document.getElementById(P + '-lightbox');
+            var gal = lb ? null : document.getElementById(P + '-gallery');
+            if (lb || gal || Date.now() - lastAct < 600) {
+                e.stopImmediatePropagation();
+                e.preventDefault();
+                if (e.type === 'keydown') {
+                    lastAct = Date.now();
+                    if (lb) closeLightbox();
+                    else if (gal) closeGallery(true);
+                }
+            }
+        };
+        W.addEventListener('keydown', onKey, true);
+        W.addEventListener('keyup', onKey, true);
+    }
+
     setupInterception();
+    setupKeyboard();
 
     function start() {
         // Load JSZip via <script> tag (not @require) so it runs in page context,
