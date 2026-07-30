@@ -1,13 +1,13 @@
 // ==UserScript==
 // @name         红书画廊 · 原图下载
 // @namespace    https://github.com/Fucose/xhs-gallery
-// @version      1.3.4
+// @version      1.3.5
 // @description  小红书图片画廊浏览 · 原图下载(WebP/JPEG) · 打包ZIP · 规范命名 · 状态记忆
 // @author       fucose
 // @homepageURL  https://github.com/Fucose/xhs-gallery
 // @supportURL   https://github.com/Fucose/xhs-gallery/issues
-// @updateURL    https://raw.githubusercontent.com/Fucose/xhs-gallery/main/xhs-image-downloader.user.js
-// @downloadURL  https://raw.githubusercontent.com/Fucose/xhs-gallery/main/xhs-image-downloader.user.js
+// @updateURL    https://raw.githubusercontent.com/Fucose/xhs-gallery/main/xhs-gallery.user.js
+// @downloadURL  https://raw.githubusercontent.com/Fucose/xhs-gallery/main/xhs-gallery.user.js
 // @match        https://www.xiaohongshu.com/*
 // @match        https://www.rednote.com/*
 // @run-at       document-start

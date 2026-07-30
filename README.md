@@ -14,7 +14,7 @@
 ## 安装
 
 1. 安装 [Tampermonkey](https://www.tampermonkey.net/) 浏览器扩展
-2. 点击 [安装脚本](https://raw.githubusercontent.com/Fucose/xhs-gallery/main/xhs-image-downloader.user.js)，Tampermonkey 会自动弹出安装框
+2. 点击 [安装脚本](https://raw.githubusercontent.com/Fucose/xhs-gallery/main/xhs-gallery.user.js)，Tampermonkey 会自动弹出安装框
 3. 打开 [小红书](https://www.xiaohongshu.com/)，页面右下角会出现工具栏
 
 > 已安装的用户会通过 `@updateURL` 自动接收更新。
